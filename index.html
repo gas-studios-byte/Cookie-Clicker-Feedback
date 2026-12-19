@@ -94,5 +94,46 @@
       <p id="message"></p>
     </form>
   </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const supabaseClient = window.supabase.createClient(
+  "https://fiaouudulgvgcmajudgk.supabase.co",
+  "sb_publishable_DesELdxSxkzIo5yJo-r6JA_0oE33u-U"
+);
+
+</script>
+  <script>
+document.getElementById("feedbackForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const form = event.target;
+  const button = form.querySelector('button[type="submit"]');
+
+  button.disabled = true;
+  button.textContent = "Submitting...";
+
+  const { error } = await supabaseClient
+    .from("feedback")
+    .insert({
+      category: document.getElementById("category").value,
+      message: document.querySelector("textarea#message").value.trim(),
+      rating: document.getElementById("rating").value
+        ? Number(document.getElementById("rating").value)
+        : null
+    });
+
+  if (error) {
+    alert("Submission failed. Please try again.");
+    console.error(error);
+    button.disabled = false;
+    button.textContent = "Submit Feedback";
+  } else {
+    alert("Thank you! Your feedback was submitted.");
+    form.reset();
+    button.disabled = false;
+    button.textContent = "Submit Feedback";
+  }
+});
+    </script>
 </body>
 </html>
