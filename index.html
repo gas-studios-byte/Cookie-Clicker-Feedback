@@ -123,7 +123,7 @@ document.getElementById("feedbackForm").addEventListener("submit", async (event)
     });
 
   if (error) {
-    alert("Submission failed. Please try again.");
+    alert("Submission failed: " + error.message);
     console.error(error);
     button.disabled = false;
     button.textContent = "Submit Feedback";
