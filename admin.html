@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Cookie Clicker Inbox</title>
+<style>
+  :root { --bg:#c5ccd4; --card:#f7f7f7; --ink:#1b1b1b; --soft:#4c566c; --blue:#36577f; --line:#a3a9b0; --red:#b3261e; --gold:#e29630; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--gold); color:#fff; padding:14px 16px; font-weight:700; font-size:18px; display:flex; justify-content:space-between; align-items:center; }
+  header button { background:rgba(0,0,0,.2); color:#fff; border:0; border-radius:8px; padding:8px 12px; font-size:14px; }
+  main { max-width:760px; margin:0 auto; padding:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
+  label { display:block; font-size:12px; font-weight:700; color:var(--soft); margin:10px 0 4px; text-transform:uppercase; }
+  input, select { width:100%; padding:12px; font-size:16px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  button.primary { width:100%; margin-top:14px; padding:12px; font-size:16px; font-weight:700; color:#fff; background:var(--blue); border:0; border-radius:8px; }
+  .filters { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .meta { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:13px; color:var(--soft); margin-bottom:8px; }
+  .tag { background:var(--blue); color:#fff; border-radius:999px; padding:2px 10px; font-weight:700; font-size:12px; }
+  .tag.unread { background:var(--gold); }
+  .tag.reviewed { background:#2f9e4f; }
+  .stars { color:#f0a800; letter-spacing:2px; }
+  .msg { white-space:pre-wrap; word-break:break-word; margin:6px 0 12px; }
+  .actions { display:flex; gap:10px; }
+  .actions button { flex:1; padding:10px; font-size:15px; font-weight:700; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--blue); }
+  .actions button.del { color:var(--red); }
+  .note { color:var(--soft); font-size:14px; text-align:center; padding:8px; }
+  .err { color:var(--red); font-weight:700; margin-top:10px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header><span>Cookie Clicker Inbox</span><button id="signout" hidden>Sign out</button></header>
+<main>
+  <section id="login" class="card">
+    <strong>Owner sign in</strong>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <button class="primary" id="signin">Sign in</button>
+    <div id="loginError" class="err" hidden></div>
+  </section>
+
+  <section id="inbox" hidden>
+    <div class="card">
+      <div class="filters">
+        <div><label for="fCategory">Category</label>
+          <select id="fCategory"><option value="">All</option><option>Bug Report</option><option>Feature Suggestion</option><option>Rating</option><option>General Feedback</option></select></div>
+        <div><label for="fStatus">Status</label>
+          <select id="fStatus"><option value="">All</option><option value="unread">Unread</option><option value="reviewed">Reviewed</option></select></div>
+      </div>
+      <button class="primary" id="refresh">Refresh</button>
+    </div>
+    <div id="count" class="note"></div>
+    <div id="list"></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
+<script>
+// The anon (publishable) key is meant to be public. NEVER put the service-role key or a database password here.
+var SUPABASE_URL = "https://fiaouudulgvgcmajudgk.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_DesELdxSxkzIo5yJo-r6JA_0oE33u-U";
+
+var $ = function (id) { return document.getElementById(id); };
+var keyMissing = SUPABASE_ANON_KEY.indexOf("PASTE_") === 0;
+var db = keyMissing ? null : supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+function showLoginError(t) { $("loginError").textContent = t; $("loginError").hidden = !t; }
+function show(signedIn) {
+  $("login").hidden = signedIn; $("inbox").hidden = !signedIn; $("signout").hidden = !signedIn;
+}
+
+async function signIn() {
+  if (!db) { showLoginError("Add the anon key to admin.html first."); return; }
+  showLoginError("");
+  var r = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+  if (r.error) { showLoginError("Sign in failed: " + r.error.message); return; }
+  $("password").value = "";
+  show(true); load();
+}
+
+async function load() {
+  var q = db.from("feedback").select("id,category,message,rating,status,created_at").order("created_at", { ascending: false });
+  if ($("fCategory").value) q = q.eq("category", $("fCategory").value);
+  if ($("fStatus").value) q = q.eq("status", $("fStatus").value);
+  var r = await q;
+  var list = $("list"); list.textContent = "";
+  if (r.error) { $("count").textContent = "Couldn't load: " + r.error.message; return; }
+  $("count").textContent = r.data.length ? r.data.length + " submission" + (r.data.length === 1 ? "" : "s") : "Nothing to show. If you expected feedback, make sure you're signed in as the owner account.";
+  r.data.forEach(function (row) { list.appendChild(card(row)); });
+}
+
+function card(row) {
+  var el = document.createElement("div"); el.className = "card";
+  var meta = document.createElement("div"); meta.className = "meta";
+  var cat = document.createElement("span"); cat.className = "tag"; cat.textContent = row.category; meta.appendChild(cat);
+  var st = document.createElement("span"); st.className = "tag " + row.status; st.textContent = row.status; meta.appendChild(st);
+  if (row.rating) { var s = document.createElement("span"); s.className = "stars"; s.textContent = "\u2605".repeat(row.rating) + "\u2606".repeat(5 - row.rating); meta.appendChild(s); }
+  var when = document.createElement("span"); when.textContent = new Date(row.created_at).toLocaleString(); meta.appendChild(when);
+  var msg = document.createElement("div"); msg.className = "msg"; msg.textContent = row.message;
+  var act = document.createElement("div"); act.className = "actions";
+  if (row.status !== "reviewed") {
+    var ok = document.createElement("button"); ok.textContent = "Mark reviewed";
+    ok.onclick = async function () { ok.disabled = true; var r = await db.from("feedback").update({ status: "reviewed" }).eq("id", row.id); if (r.error) alert("Couldn't update: " + r.error.message); load(); };
+    act.appendChild(ok);
+  }
+  var del = document.createElement("button"); del.className = "del"; del.textContent = "Delete";
+  del.onclick = async function () { if (!confirm("Delete this submission permanently?")) return; del.disabled = true; var r = await db.from("feedback").delete().eq("id", row.id); if (r.error) alert("Couldn't delete: " + r.error.message); load(); };
+  act.appendChild(del);
+  el.appendChild(meta); el.appendChild(msg); el.appendChild(act);
+  return el;
+}
+
+$("signin").onclick = signIn;
+$("password").addEventListener("keydown", function (e) { if (e.key === "Enter") signIn(); });
+$("refresh").onclick = load;
+$("fCategory").onchange = load; $("fStatus").onchange = load;
+$("signout").onclick = async function () { await db.auth.signOut(); show(false); $("list").textContent = ""; };
+
+(async function init() {
+  if (!db) { showLoginError("Add the anon key to admin.html first."); return; }
+  var s = await db.auth.getSession();
+  if (s.data && s.data.session) { show(true); load(); }
+})();
+</script>
+</body>
+</html>
