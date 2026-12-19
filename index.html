@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cookie Feedback</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #101014;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    main {
+      width: min(90%, 420px);
+      padding: 28px;
+      background: #1c1c24;
+      border-radius: 18px;
+      box-sizing: border-box;
+    }
+
+    h1 { margin-top: 0; }
+
+    p { color: #aaa; }
+
+    label {
+      display: block;
+      margin-top: 18px;
+      margin-bottom: 8px;
+    }
+
+    select, textarea, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      border-radius: 9px;
+      border: 1px solid #393943;
+      background: #292932;
+      color: white;
+      font: inherit;
+    }
+
+    textarea {
+      min-height: 130px;
+      resize: vertical;
+    }
+
+    button {
+      margin-top: 20px;
+      background: #e6b4d5;
+      color: #171017;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #message { margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Spring Feedback</h1>
+    <p>Help us improve Cookie Clicker. Your feedback is anonymous.</p>
+
+    <form id="feedbackForm">
+      <label for="category">Category</label>
+      <select id="category" required>
+        <option value="">Choose a category</option>
+        <option>Bug Report</option>
+        <option>Feature Suggestion</option>
+        <option>Rating</option>
+        <option>General Feedback</option>
+      </select>
+
+      <label for="message">Your feedback</label>
+      <textarea id="message" maxlength="3000"
+        placeholder="Tell us what you think..." required></textarea>
+
+      <label for="rating">Rating (optional)</label>
+      <select id="rating">
+        <option value="">No rating</option>
+        <option value="1">1 star</option>
+        <option value="2">2 stars</option>
+        <option value="3">3 stars</option>
+        <option value="4">4 stars</option>
+        <option value="5">5 stars</option>
+      </select>
+
+      <button type="submit">Submit Feedback</button>
+      <p id="message"></p>
+    </form>
+  </main>
+</body>
+</html>
